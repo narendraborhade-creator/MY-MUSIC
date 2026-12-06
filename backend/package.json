@@ -1,0 +1,18 @@
+{
+  "name": "highfest-backend",
+  "version": "1.0.0",
+  "description": "High FEST 2090 Backend API for MongoDB Atlas sync (presets, playlists, telemetry, and future catalog)",
+  "type": "module",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js",
+    "test": "node --test test/*.test.js"
+  },
+  "dependencies": {
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.7",
+    "express": "^5.1.0",
+    "mongodb": "^6.16.0"
+  }
+}
