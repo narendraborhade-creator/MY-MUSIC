@@ -128,6 +128,7 @@ class HighFestViewModel(application: Application) : AndroidViewModel(application
   }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
   init {
+    playbackController.fallbackTracksProvider = { allTracks.value }
     playbackController.onTrackStarted = { track ->
       viewModelScope.launch {
         prefsRepo.recordTrackPlayed(track.id)
@@ -135,6 +136,12 @@ class HighFestViewModel(application: Application) : AndroidViewModel(application
       }
     }
     playbackController.connect()
+
+    viewModelScope.launch {
+      prefsRepo.autoPlayNext.collect { enabled ->
+        playbackController.setAutoPlayNext(enabled)
+      }
+    }
 
     viewModelScope.launch {
       HighFestPlaybackService.activeAudioSessionId.collect { sessionId ->
@@ -222,6 +229,17 @@ class HighFestViewModel(application: Application) : AndroidViewModel(application
   fun seekByFraction(fraction: Float) = playbackController.seekByFraction(fraction)
   fun toggleShuffle() = playbackController.toggleShuffle()
   fun cycleRepeatMode() = playbackController.cycleRepeatMode()
+  fun playNextAutomatically() = playbackController.playNextAutomatically()
+
+  fun setAutoPlayNext(enabled: Boolean) {
+    playbackController.setAutoPlayNext(enabled)
+    viewModelScope.launch { prefsRepo.setAutoPlayNext(enabled) }
+  }
+
+  fun toggleAutoPlayNext() {
+    setAutoPlayNext(!playbackState.value.autoPlayNext)
+  }
+
   fun setPlaybackSpeed(speed: Float) = playbackController.setPlaybackSpeed(speed)
   fun setSleepTimer(minutes: Int?) = playbackController.setSleepTimerMinutes(minutes)
 

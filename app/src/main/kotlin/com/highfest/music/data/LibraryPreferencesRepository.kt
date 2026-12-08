@@ -2,6 +2,7 @@ package com.highfest.music.data
 
 import android.content.Context
 import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.stringPreferencesKey
@@ -98,6 +99,10 @@ class LibraryPreferencesRepository(private val context: Context) {
 
   val deviceSyncId: Flow<String> = preferencesFlow.map { prefs ->
     prefs[KEY_DEVICE_SYNC_ID]?.takeIf { it.isNotBlank() } ?: DEFAULT_SYNC_ID
+  }
+
+  val autoPlayNext: Flow<Boolean> = preferencesFlow.map { prefs ->
+    prefs[KEY_AUTO_PLAY_NEXT] ?: true
   }
 
   suspend fun updateDesignConfig(config: DesignStudioConfig) {
@@ -223,6 +228,12 @@ class LibraryPreferencesRepository(private val context: Context) {
     }
   }
 
+  suspend fun setAutoPlayNext(enabled: Boolean) {
+    context.highFestDataStore.edit { prefs ->
+      prefs[KEY_AUTO_PLAY_NEXT] = enabled
+    }
+  }
+
   suspend fun mergeCloudPresets(cloudPresets: List<DesignPreset>) {
     if (cloudPresets.isEmpty()) return
     context.highFestDataStore.edit { prefs ->
@@ -270,5 +281,6 @@ class LibraryPreferencesRepository(private val context: Context) {
     private val KEY_PLAY_COUNTS = stringPreferencesKey("play_counts")
     private val KEY_BACKEND_URL = stringPreferencesKey("backend_base_url")
     private val KEY_DEVICE_SYNC_ID = stringPreferencesKey("device_sync_id")
+    private val KEY_AUTO_PLAY_NEXT = booleanPreferencesKey("auto_play_next")
   }
 }

@@ -119,6 +119,7 @@ fun NowPlayingScreen(
   onSeekByFraction: (Float) -> Unit,
   onToggleShuffle: () -> Unit,
   onCycleRepeat: () -> Unit,
+  onToggleAutoPlayNext: () -> Unit = {},
   onToggleFavorite: () -> Unit,
   onJumpToQueueIndex: (Int) -> Unit,
   onRemoveFromQueue: (Int) -> Unit,
@@ -254,6 +255,7 @@ fun NowPlayingScreen(
       QueueSheetContent(
         playback = playback,
         config = config,
+        onToggleAutoPlayNext = onToggleAutoPlayNext,
         onJumpToIndex = { index ->
           onJumpToQueueIndex(index)
           showQueueSheet = false
@@ -789,6 +791,7 @@ private fun DeckButton(
 private fun QueueSheetContent(
   playback: PlaybackUiState,
   config: DesignStudioConfig,
+  onToggleAutoPlayNext: () -> Unit,
   onJumpToIndex: (Int) -> Unit,
   onRemoveIndex: (Int) -> Unit
 ) {
@@ -803,6 +806,41 @@ private fun QueueSheetContent(
       style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
       color = config.textPrimary
     )
+    Row(
+      modifier = Modifier
+        .fillMaxWidth()
+        .clip(RoundedCornerShape(12.dp))
+        .background(config.backgroundColor.copy(alpha = 0.45f))
+        .clickable(onClick = onToggleAutoPlayNext)
+        .padding(horizontal = 12.dp, vertical = 8.dp),
+      verticalAlignment = Alignment.CenterVertically,
+      horizontalArrangement = Arrangement.SpaceBetween
+    ) {
+      Column(modifier = Modifier.weight(1f)) {
+        Text(
+          text = "Auto-Play Next",
+          style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
+          color = config.textPrimary
+        )
+        Text(
+          text = if (playback.autoPlayNext) {
+            "Automatically plays next track after one finishes"
+          } else {
+            "Stops after the current track finishes"
+          },
+          style = MaterialTheme.typography.labelSmall,
+          color = config.textSecondary
+        )
+      }
+      Switch(
+        checked = playback.autoPlayNext,
+        onCheckedChange = { onToggleAutoPlayNext() },
+        colors = SwitchDefaults.colors(
+          checkedThumbColor = config.backgroundColor,
+          checkedTrackColor = config.primaryAccent
+        )
+      )
+    }
     if (playback.queue.isEmpty()) {
       Text(
         text = "Queue is currently empty.",

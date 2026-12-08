@@ -134,6 +134,7 @@ fun HighFestRoute(
     onSeekByFraction = viewModel::seekByFraction,
     onToggleShuffle = viewModel::toggleShuffle,
     onCycleRepeat = viewModel::cycleRepeatMode,
+    onToggleAutoPlayNext = viewModel::toggleAutoPlayNext,
     onSetPlaybackSpeed = viewModel::setPlaybackSpeed,
     onSetSleepTimer = viewModel::setSleepTimer,
     onSetEqEnabled = viewModel::setEqEnabled,
@@ -220,7 +221,8 @@ fun HighFestAppContent(
   onPushPresetToCloud: () -> Unit = {},
   onPullPresetsFromCloud: () -> Unit = {},
   onBackupPlaylistsToCloud: () -> Unit = {},
-  onRestorePlaylistsFromCloud: () -> Unit = {}
+  onRestorePlaylistsFromCloud: () -> Unit = {},
+  onToggleAutoPlayNext: () -> Unit = {}
 ) {
   var currentDestination by remember { mutableStateOf(MainDestination.HOME) }
   var showNowPlaying by remember { mutableStateOf(false) }
@@ -401,6 +403,7 @@ fun HighFestAppContent(
             onSeekByFraction = onSeekByFraction,
             onToggleShuffle = onToggleShuffle,
             onCycleRepeat = onCycleRepeat,
+            onToggleAutoPlayNext = onToggleAutoPlayNext,
             onToggleFavorite = {
               playback.currentTrack?.id?.let(onToggleFavorite)
             },

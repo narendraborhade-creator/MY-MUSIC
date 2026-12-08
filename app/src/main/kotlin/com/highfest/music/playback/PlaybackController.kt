@@ -38,6 +38,7 @@ class PlaybackController(
   val playbackState: StateFlow<PlaybackUiState> = _playbackState.asStateFlow()
 
   var onTrackStarted: ((Track) -> Unit)? = null
+  var fallbackTracksProvider: (() -> List<Track>)? = null
 
   private var controllerFuture: ListenableFuture<MediaController>? = null
   private var controller: MediaController? = null
@@ -45,6 +46,7 @@ class PlaybackController(
   private var tickerJob: Job? = null
   private var sleepTimerDeadlineElapsedMs: Long? = null
   private var lastStartedMediaId: String? = null
+  private var canAutoAdvanceOnEnd: Boolean = false
   private var spectrumPhase = 0f
 
   private val playerListener = object : Player.Listener {
@@ -53,10 +55,24 @@ class PlaybackController(
     }
 
     override fun onPlaybackStateChanged(playbackState: Int) {
+      if (playbackState == Player.STATE_READY) {
+        canAutoAdvanceOnEnd = true
+      }
       syncFromController()
+      if (playbackState == Player.STATE_ENDED) {
+        handlePlaybackEnded()
+      }
     }
 
     override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
+      val player = controller
+      if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO &&
+        !_playbackState.value.autoPlayNext &&
+        player != null &&
+        player.playWhenReady
+      ) {
+        player.pause()
+      }
       syncFromController()
       notifyTrackStartedIfNeeded()
     }
@@ -130,6 +146,7 @@ class PlaybackController(
     val safeIndex = startIndex.coerceIn(0, tracks.lastIndex)
     val selectedTrack = tracks[safeIndex]
     lastStartedMediaId = null
+    canAutoAdvanceOnEnd = false
 
     _playbackState.value = _playbackState.value.copy(
       queue = tracks,
@@ -304,6 +321,58 @@ class PlaybackController(
         RepeatModeOption.ONE -> Player.REPEAT_MODE_ONE
       }
     }
+  }
+
+  fun setAutoPlayNext(enabled: Boolean) {
+    if (_playbackState.value.autoPlayNext == enabled) return
+    _playbackState.value = _playbackState.value.copy(autoPlayNext = enabled)
+  }
+
+  fun toggleAutoPlayNext() {
+    setAutoPlayNext(!_playbackState.value.autoPlayNext)
+  }
+
+  /**
+   * Automatically starts playing the next track after the current track finishes.
+   */
+  fun playNextAutomatically() {
+    val state = _playbackState.value
+    val player = controller
+
+    if (state.repeatMode == RepeatModeOption.ONE && state.currentTrack != null) {
+      withController { p ->
+        p.seekTo(0L)
+        p.play()
+      }
+      return
+    }
+
+    if (player != null && player.hasNextMediaItem()) {
+      player.seekToNextMediaItem()
+      player.play()
+      return
+    }
+
+    val libraryTracks = fallbackTracksProvider?.invoke().orEmpty()
+    val resolution = AutoPlayNextResolver.resolveNext(
+      currentTrack = state.currentTrack,
+      currentQueue = state.queue,
+      libraryTracks = libraryTracks,
+      currentIndex = state.currentIndex,
+      shuffleEnabled = state.shuffleEnabled
+    ) ?: return
+
+    playTracks(resolution.tracks, resolution.startIndex)
+  }
+
+  private fun handlePlaybackEnded() {
+    val player = controller ?: return
+    val state = _playbackState.value
+    if (!canAutoAdvanceOnEnd || !state.autoPlayNext || !player.playWhenReady) return
+    if (state.repeatMode == RepeatModeOption.ONE) return
+
+    canAutoAdvanceOnEnd = false
+    playNextAutomatically()
   }
 
   fun setPlaybackSpeed(speed: Float) {

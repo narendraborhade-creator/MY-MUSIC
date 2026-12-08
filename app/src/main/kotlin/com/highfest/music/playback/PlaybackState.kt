@@ -47,6 +47,7 @@ data class PlaybackUiState(
   val durationMs: Long = 0L,
   val shuffleEnabled: Boolean = false,
   val repeatMode: RepeatModeOption = RepeatModeOption.OFF,
+  val autoPlayNext: Boolean = true,
   val playbackSpeed: Float = 1.0f,
   val sleepTimerRemainingMs: Long? = null,
   val audioSessionId: Int = 0,
