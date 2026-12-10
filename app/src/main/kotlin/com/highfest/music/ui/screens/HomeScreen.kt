@@ -1,6 +1,8 @@
 package com.highfest.music.ui.screens
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -49,11 +51,14 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.highfest.music.R
 import com.highfest.music.data.AlbumGroup
 import com.highfest.music.data.FolderGroup
 import com.highfest.music.data.Track
@@ -320,32 +325,58 @@ private fun HomeTelemetryHeader(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween
       ) {
-        Column(modifier = Modifier.weight(1f)) {
-          Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
-          ) {
-            Box(
-              modifier = Modifier
-                .size(7.dp)
-                .clip(CircleShape)
-                .background(config.primaryAccent)
-            )
+        Row(
+          modifier = Modifier.weight(1f),
+          verticalAlignment = Alignment.CenterVertically,
+          horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+          val logoShape = RoundedCornerShape((config.cornerRadiusDp * 0.55f).coerceIn(8f, 16f).dp)
+          Image(
+            painter = painterResource(id = R.drawable.app_brand_logo),
+            contentDescription = "High FEST app logo",
+            contentScale = ContentScale.Crop,
+            modifier = Modifier
+              .size(46.dp)
+              .clip(logoShape)
+              .border(
+                width = 1.dp,
+                brush = Brush.linearGradient(
+                  listOf(
+                    config.primaryAccent.copy(alpha = 0.65f),
+                    config.secondaryAccent.copy(alpha = 0.45f)
+                  )
+                ),
+                shape = logoShape
+              )
+          )
+
+          Column(modifier = Modifier.weight(1f)) {
+            Row(
+              verticalAlignment = Alignment.CenterVertically,
+              horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+              Box(
+                modifier = Modifier
+                  .size(7.dp)
+                  .clip(CircleShape)
+                  .background(config.primaryAccent)
+              )
+              Text(
+                text = "HIGH FEST · LOCAL CORE",
+                style = MaterialTheme.typography.labelSmall.copy(
+                  letterSpacing = 1.4.sp,
+                  fontWeight = FontWeight.Bold
+                ),
+                color = config.primaryAccent
+              )
+            }
+            Spacer(modifier = Modifier.height(4.dp))
             Text(
-              text = "HIGH FEST · LOCAL CORE",
-              style = MaterialTheme.typography.labelSmall.copy(
-                letterSpacing = 1.4.sp,
-                fontWeight = FontWeight.Bold
-              ),
-              color = config.primaryAccent
+              text = greeting,
+              style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
+              color = config.textPrimary
             )
           }
-          Spacer(modifier = Modifier.height(4.dp))
-          Text(
-            text = greeting,
-            style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
-            color = config.textPrimary
-          )
         }
 
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {

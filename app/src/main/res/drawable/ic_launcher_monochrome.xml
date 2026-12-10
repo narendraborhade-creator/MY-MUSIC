@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Outer subtle orbital ring inside safe zone (24..84) -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="2.0"
+        android:pathData="M54,28 A22,22 0 1,1 53.99,28 Z" />
+    <!-- Tilted orbital ellipses -->
+    <group
+        android:pivotX="54"
+        android:pivotY="50"
+        android:rotation="35">
+        <path
+            android:fillColor="#00000000"
+            android:strokeColor="#FFFFFFFF"
+            android:strokeWidth="2.2"
+            android:pathData="M54,38 A26,12 0 1,1 53.99,38 Z" />
+    </group>
+    <group
+        android:pivotX="54"
+        android:pivotY="50"
+        android:rotation="-35">
+        <path
+            android:fillColor="#00000000"
+            android:strokeColor="#FFFFFFFF"
+            android:strokeWidth="2.2"
+            android:pathData="M54,38 A26,12 0 1,1 53.99,38 Z" />
+    </group>
+    <!-- Signature SONIX play-triangle eighth note -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="3.2"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M56,31 L56,57 L45,63 L45,45 L56,51 M56,31 C64,34 67,41 64,48" />
+    <!-- Minimal SONIX horizontal bar motif below emblem (still inside 24..84) -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M39,77 h30 a1.5,1.5 0 0,1 0,3 h-30 a1.5,1.5 0 0,1 0,-3 z" />
+</vector>

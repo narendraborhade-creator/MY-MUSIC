@@ -1,20 +1,19 @@
 package com.highfest.music.playback
 
 import android.content.ComponentName
-import android.content.ContentUris
 import android.content.Context
-import android.net.Uri
 import android.os.SystemClock
 import androidx.core.content.ContextCompat
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
-import androidx.media3.common.MediaMetadata
 import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.Player
+import androidx.media3.common.Timeline
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
 import com.google.common.util.concurrent.ListenableFuture
 import com.highfest.music.data.Track
+import com.highfest.music.widget.LivePlaybackBridge
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.sin
@@ -66,6 +65,9 @@ class PlaybackController(
 
     override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
       val player = controller
+      if (player != null && player.playbackState == Player.STATE_READY) {
+        canAutoAdvanceOnEnd = true
+      }
       if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO &&
         !_playbackState.value.autoPlayNext &&
         player != null &&
@@ -87,6 +89,10 @@ class PlaybackController(
 
     override fun onPlaybackParametersChanged(playbackParameters: PlaybackParameters) {
       _playbackState.value = _playbackState.value.copy(playbackSpeed = playbackParameters.speed)
+    }
+
+    override fun onTimelineChanged(timeline: Timeline, reason: Int) {
+      syncFromController()
     }
 
     override fun onAudioSessionIdChanged(audioSessionId: Int) {
@@ -111,7 +117,11 @@ class PlaybackController(
         try {
           val mediaController = future.get()
           controller = mediaController
+          LivePlaybackBridge.setUiControllerAttached(true)
           mediaController.addListener(playerListener)
+          if (mediaController.playbackState == Player.STATE_READY) {
+            canAutoAdvanceOnEnd = true
+          }
           syncFromController()
           pendingAction?.let { action ->
             pendingAction = null
@@ -131,6 +141,7 @@ class PlaybackController(
     tickerJob = null
     pendingAction = null
     sleepTimerDeadlineElapsedMs = null
+    LivePlaybackBridge.setUiControllerAttached(false)
 
     controller?.removeListener(playerListener)
     controller = null
@@ -157,7 +168,7 @@ class PlaybackController(
     )
 
     withController { player ->
-      val items = tracks.map { it.toMediaItem() }
+      val items = tracks.map { TrackMediaItemCodec.toMediaItem(it) }
       player.setMediaItems(items, safeIndex, 0L)
       player.prepare()
       player.play()
@@ -179,7 +190,7 @@ class PlaybackController(
 
     withController { player ->
       val safeIdx = insertIndex.coerceIn(0, player.mediaItemCount)
-      player.addMediaItem(safeIdx, track.toMediaItem())
+      player.addMediaItem(safeIdx, TrackMediaItemCodec.toMediaItem(track))
     }
   }
 
@@ -192,7 +203,7 @@ class PlaybackController(
     _playbackState.value = currentState.copy(queue = currentState.queue + track)
 
     withController { player ->
-      player.addMediaItem(track.toMediaItem())
+      player.addMediaItem(TrackMediaItemCodec.toMediaItem(track))
     }
   }
 
@@ -410,10 +421,23 @@ class PlaybackController(
   private fun syncFromController() {
     val player = controller ?: return
     val currentState = _playbackState.value
-    val queue = currentState.queue
     val mediaIndex = player.currentMediaItemIndex
-    val resolvedIndex = if (mediaIndex in queue.indices) mediaIndex else currentState.currentIndex
-    val resolvedTrack = queue.getOrNull(resolvedIndex) ?: currentState.currentTrack
+    val existingQueue = currentState.queue
+    val needsQueueRebuild = player.mediaItemCount > 0 && (
+      existingQueue.size != player.mediaItemCount ||
+        existingQueue.getOrNull(mediaIndex)?.id?.toString() != player.currentMediaItem?.mediaId
+      )
+    val resolvedQueue = if (needsQueueRebuild) {
+      (0 until player.mediaItemCount)
+        .mapNotNull { index -> player.getMediaItemAt(index).toTrackOrNull() }
+        .ifEmpty { existingQueue }
+    } else {
+      existingQueue
+    }
+    val resolvedIndex = if (mediaIndex in resolvedQueue.indices) mediaIndex else currentState.currentIndex
+    val resolvedTrack = resolvedQueue.getOrNull(resolvedIndex)
+      ?: player.currentMediaItem?.toTrackOrNull()
+      ?: currentState.currentTrack
 
     val rawDuration = player.duration
     val durationMs = when {
@@ -424,6 +448,7 @@ class PlaybackController(
     val positionMs = player.currentPosition.coerceAtLeast(0L)
 
     _playbackState.value = currentState.copy(
+      queue = resolvedQueue,
       currentIndex = resolvedIndex,
       currentTrack = resolvedTrack,
       isPlaying = player.isPlaying,
@@ -526,29 +551,6 @@ class PlaybackController(
       val target = rawTarget.coerceIn(0.10f, 0.98f)
       (prev * 0.52f + target * 0.48f).coerceIn(0.08f, 1.0f)
     }
-  }
-
-  private fun Track.toMediaItem(): MediaItem {
-    val artworkUri = if (albumId > 0L) {
-      ContentUris.withAppendedId(
-        Uri.parse("content://media/external/audio/albumart"),
-        albumId
-      )
-    } else {
-      null
-    }
-    val metadata = MediaMetadata.Builder()
-      .setTitle(title)
-      .setArtist(artist)
-      .setAlbumTitle(album)
-      .setArtworkUri(artworkUri)
-      .build()
-
-    return MediaItem.Builder()
-      .setMediaId(id.toString())
-      .setUri(Uri.parse(contentUri))
-      .setMediaMetadata(metadata)
-      .build()
   }
 
   private fun mapRepeatMode(repeatMode: Int): RepeatModeOption = when (repeatMode) {

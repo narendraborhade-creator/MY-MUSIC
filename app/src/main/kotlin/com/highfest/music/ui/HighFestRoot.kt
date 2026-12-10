@@ -39,6 +39,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -75,7 +76,8 @@ import com.highfest.music.ui.theme.TitaniumGlassCard
 fun HighFestRoute(
   viewModel: HighFestViewModel,
   onRequestStoragePermission: () -> Unit,
-  onPickAudioFile: () -> Unit
+  onPickAudioFile: () -> Unit,
+  openNowPlayingRequestKey: Int = 0
 ) {
   val tracks by viewModel.allTracks.collectAsStateWithLifecycle()
   val albums by viewModel.albums.collectAsStateWithLifecycle()
@@ -157,7 +159,8 @@ fun HighFestRoute(
     onPushPresetToCloud = viewModel::pushCurrentDesignToCloud,
     onPullPresetsFromCloud = viewModel::pullPresetsFromCloud,
     onBackupPlaylistsToCloud = viewModel::backupPlaylistsToCloud,
-    onRestorePlaylistsFromCloud = viewModel::restorePlaylistsFromCloud
+    onRestorePlaylistsFromCloud = viewModel::restorePlaylistsFromCloud,
+    openNowPlayingRequestKey = openNowPlayingRequestKey
   )
 }
 
@@ -222,13 +225,20 @@ fun HighFestAppContent(
   onPullPresetsFromCloud: () -> Unit = {},
   onBackupPlaylistsToCloud: () -> Unit = {},
   onRestorePlaylistsFromCloud: () -> Unit = {},
-  onToggleAutoPlayNext: () -> Unit = {}
+  onToggleAutoPlayNext: () -> Unit = {},
+  openNowPlayingRequestKey: Int = 0
 ) {
   var currentDestination by remember { mutableStateOf(MainDestination.HOME) }
   var showNowPlaying by remember { mutableStateOf(false) }
   var trackPendingPlaylist by remember { mutableStateOf<Track?>(null) }
   var showNewPlaylistForTrack by remember { mutableStateOf(false) }
   var newPlaylistName by remember { mutableStateOf("") }
+
+  LaunchedEffect(openNowPlayingRequestKey) {
+    if (openNowPlayingRequestKey > 0) {
+      showNowPlaying = true
+    }
+  }
 
   val pulseLevel = remember(playback.spectrumLevels) {
     if (playback.spectrumLevels.isEmpty()) 0.15f

@@ -12,15 +12,24 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.setValue
 import com.highfest.music.ui.HighFestRoute
 import com.highfest.music.ui.HighFestViewModel
 
 class MainActivity : ComponentActivity() {
 
+  companion object {
+    const val EXTRA_OPEN_NOW_PLAYING = "open_now_playing"
+  }
+
   private val viewModel: HighFestViewModel by viewModels()
+  private var openNowPlayingTrigger by mutableIntStateOf(0)
 
   override fun onCreate(savedInstanceState: Bundle?) {
     super.onCreate(savedInstanceState)
+    consumeWidgetIntent(intent)
 
     enableEdgeToEdge(
       statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
@@ -67,8 +76,22 @@ class MainActivity : ComponentActivity() {
       HighFestRoute(
         viewModel = viewModel,
         onRequestStoragePermission = requestPermissionsAction,
-        onPickAudioFile = pickAudioAction
+        onPickAudioFile = pickAudioAction,
+        openNowPlayingRequestKey = openNowPlayingTrigger
       )
+    }
+  }
+
+  override fun onNewIntent(intent: Intent) {
+    super.onNewIntent(intent)
+    setIntent(intent)
+    consumeWidgetIntent(intent)
+  }
+
+  private fun consumeWidgetIntent(intent: Intent?) {
+    if (intent?.getBooleanExtra(EXTRA_OPEN_NOW_PLAYING, false) == true) {
+      intent.removeExtra(EXTRA_OPEN_NOW_PLAYING)
+      openNowPlayingTrigger++
     }
   }
 }

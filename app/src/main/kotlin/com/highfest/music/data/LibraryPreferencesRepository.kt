@@ -14,6 +14,7 @@ import java.io.IOException
 import java.util.UUID
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
@@ -105,10 +106,19 @@ class LibraryPreferencesRepository(private val context: Context) {
     prefs[KEY_AUTO_PLAY_NEXT] ?: true
   }
 
+  suspend fun getCurrentFavorites(): Set<Long> = favoriteTrackIds.first()
+
+  suspend fun getCurrentDesignConfig(): DesignStudioConfig = designConfig.first()
+
+  suspend fun getCurrentRecentTrackIds(): List<Long> = recentTrackIds.first()
+
+  suspend fun getCurrentAutoPlayNext(): Boolean = autoPlayNext.first()
+
   suspend fun updateDesignConfig(config: DesignStudioConfig) {
     context.highFestDataStore.edit { prefs ->
       prefs[KEY_DESIGN_CONFIG] = json.encodeToString(config)
     }
+    notifyWidgetSync()
   }
 
   suspend fun saveCustomPreset(name: String, config: DesignStudioConfig) {
@@ -127,6 +137,7 @@ class LibraryPreferencesRepository(private val context: Context) {
       prefs[KEY_SAVED_PRESETS] = json.encodeToString(current + newPreset)
       prefs[KEY_DESIGN_CONFIG] = json.encodeToString(presetConfig)
     }
+    notifyWidgetSync()
   }
 
   suspend fun deleteCustomPreset(presetId: String) {
@@ -146,6 +157,7 @@ class LibraryPreferencesRepository(private val context: Context) {
       val updated = if (trackId in current) current - trackId else current + trackId
       prefs[KEY_FAVORITE_IDS] = json.encodeToString(updated)
     }
+    notifyWidgetSync()
   }
 
   suspend fun createPlaylist(name: String, initialTrackId: Long? = null) {
@@ -219,6 +231,7 @@ class LibraryPreferencesRepository(private val context: Context) {
       counts[trackId] = (counts[trackId] ?: 0) + 1
       prefs[KEY_PLAY_COUNTS] = json.encodeToString(counts)
     }
+    notifyWidgetSync()
   }
 
   suspend fun updateBackendBaseUrl(url: String) {
@@ -232,6 +245,7 @@ class LibraryPreferencesRepository(private val context: Context) {
     context.highFestDataStore.edit { prefs ->
       prefs[KEY_AUTO_PLAY_NEXT] = enabled
     }
+    notifyWidgetSync()
   }
 
   suspend fun mergeCloudPresets(cloudPresets: List<DesignPreset>) {
@@ -254,6 +268,10 @@ class LibraryPreferencesRepository(private val context: Context) {
     }
   }
 
+  private fun notifyWidgetSync() {
+    onWidgetSyncRequested?.invoke(context.applicationContext ?: context)
+  }
+
   private inline fun <reified T> decodeList(raw: String?): List<T> {
     if (raw.isNullOrBlank()) return emptyList()
     return runCatching { json.decodeFromString<List<T>>(raw) }.getOrElse { emptyList() }
@@ -270,6 +288,9 @@ class LibraryPreferencesRepository(private val context: Context) {
   }
 
   companion object {
+    @Volatile
+    var onWidgetSyncRequested: ((Context) -> Unit)? = null
+
     private const val MAX_RECENT_TRACKS = 50
     const val DEFAULT_BACKEND_URL = "http://10.0.2.2:4000"
     private const val DEFAULT_SYNC_ID = "highfest-android-primary"
