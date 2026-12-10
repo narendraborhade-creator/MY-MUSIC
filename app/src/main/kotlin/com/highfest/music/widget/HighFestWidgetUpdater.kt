@@ -11,6 +11,7 @@ import android.content.res.ColorStateList
 import android.graphics.Bitmap
 import android.os.Build
 import android.util.SizeF
+import android.view.View
 import android.widget.RemoteViews
 import androidx.annotation.ColorInt
 import androidx.annotation.IdRes
@@ -32,20 +33,24 @@ import kotlinx.coroutines.launch
 
 object HighFestWidgetUpdater {
   private const val DEBOUNCE_MS = 60L
-  private const val ARTWORK_SIZE_PX = 160
-  private const val COMPACT_BG_WIDTH_PX = 420
-  private const val COMPACT_BG_HEIGHT_PX = 108
-  private const val EXPANDED_BG_WIDTH_PX = 440
-  private const val EXPANDED_BG_HEIGHT_PX = 220
+  private const val ARTWORK_SIZE_PX = 128
+  private const val DIAL_SIZE_PX = 200
+  private const val COMPACT_BG_WIDTH_PX = 400
+  private const val COMPACT_BG_HEIGHT_PX = 100
+  private const val EXPANDED_BG_WIDTH_PX = 420
+  private const val EXPANDED_BG_HEIGHT_PX = 200
 
-  private const val REQ_OPEN_ARTWORK = 100
+  private const val REQ_OPEN_ROOT = 100
   private const val REQ_OPEN_TRACK_INFO = 101
+  private const val REQ_OPEN_DIAL = 102
   private const val REQ_PLAY_PAUSE = 201
   private const val REQ_NEXT = 202
   private const val REQ_PREV = 203
   private const val REQ_FAVORITE = 204
   private const val REQ_SHUFFLE = 205
   private const val REQ_REPEAT = 206
+  private const val REQ_ROTATE_BACK = 207
+  private const val REQ_ROTATE_FWD = 208
 
   private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
   private val refreshChannel = Channel<Context>(Channel.CONFLATED)
@@ -94,7 +99,16 @@ object HighFestWidgetUpdater {
       source = rawArtwork,
       seed = seed,
       config = snapshot.designConfig,
-      sizePx = ARTWORK_SIZE_PX
+      sizePx = ARTWORK_SIZE_PX,
+      circular = true
+    )
+    val rotationPhaseDeg = ((snapshot.positionMs / 1000f) * 18f) % 360f
+    val dialBitmap = WidgetThemeRenderer.renderSolarRotaryDial(
+      config = snapshot.designConfig,
+      progressFraction = snapshot.progressFraction,
+      isPlaying = snapshot.isPlaying,
+      sizePx = DIAL_SIZE_PX,
+      rotationPhaseDeg = rotationPhaseDeg
     )
     val compactBg = WidgetThemeRenderer.renderCardBackground(
       config = snapshot.designConfig,
@@ -114,6 +128,7 @@ object HighFestWidgetUpdater {
       layoutResId = R.layout.widget_highfest_compact,
       snapshot = snapshot,
       bgBitmap = compactBg,
+      dialBitmap = dialBitmap,
       artworkBitmap = artworkBitmap,
       isExpanded = false
     )
@@ -122,6 +137,7 @@ object HighFestWidgetUpdater {
       layoutResId = R.layout.widget_highfest_expanded,
       snapshot = snapshot,
       bgBitmap = expandedBg,
+      dialBitmap = dialBitmap,
       artworkBitmap = artworkBitmap,
       isExpanded = true
     )
@@ -214,6 +230,7 @@ object HighFestWidgetUpdater {
     layoutResId: Int,
     snapshot: HighFestWidgetSnapshot,
     bgBitmap: Bitmap,
+    dialBitmap: Bitmap,
     artworkBitmap: Bitmap,
     isExpanded: Boolean
   ): RemoteViews {
@@ -225,19 +242,29 @@ object HighFestWidgetUpdater {
     val textPrimaryColor = WidgetThemeRenderer.hexToColorInt(config.textPrimaryHex)
     val textSecondaryColor = WidgetThemeRenderer.hexToColorInt(config.textSecondaryHex)
 
-    views.setImageViewBitmap(R.id.widget_bg, bgBitmap)
-    views.setImageViewBitmap(R.id.widget_artwork, artworkBitmap)
+    views.setImageViewBitmap(R.id.widget_bg_image, bgBitmap)
+    views.setImageViewBitmap(R.id.widget_solar_dial_bg, dialBitmap)
+    views.setImageViewBitmap(R.id.widget_album_art, artworkBitmap)
 
-    views.setTextViewText(R.id.widget_title, snapshot.titleText)
-    views.setTextColor(R.id.widget_title, textPrimaryColor)
-    views.setTextViewText(R.id.widget_subtitle, snapshot.subtitleText)
-    views.setTextColor(R.id.widget_subtitle, textSecondaryColor)
+    views.setViewVisibility(
+      R.id.widget_solar_spinner,
+      if (snapshot.isPlaying) View.VISIBLE else View.GONE
+    )
+    views.setViewVisibility(
+      R.id.widget_solar_paused_ring,
+      if (snapshot.isPlaying) View.GONE else View.VISIBLE
+    )
+    tintIcon(views, R.id.widget_solar_paused_ring, primaryColor)
 
-    views.setProgressBar(R.id.widget_progress, 100, snapshot.progressPercent, false)
+    views.setTextViewText(R.id.widget_track_title, snapshot.titleText)
+    views.setTextColor(R.id.widget_track_title, textPrimaryColor)
+    views.setTextViewText(R.id.widget_track_artist, snapshot.subtitleText)
+    views.setTextColor(R.id.widget_track_artist, textSecondaryColor)
+
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
       views.setColorStateList(
-        R.id.widget_progress,
-        "setProgressTintList",
+        R.id.widget_solar_spinner,
+        "setIndeterminateTintList",
         ColorStateList.valueOf(primaryColor)
       )
       views.setColorStateList(
@@ -257,24 +284,31 @@ object HighFestWidgetUpdater {
     }
     tintIcon(views, R.id.widget_btn_play_pause, playIconTint)
 
-    val favIcon = if (snapshot.isFavorite) {
-      R.drawable.ic_widget_heart_filled
-    } else {
-      R.drawable.ic_widget_heart_outline
-    }
-    views.setImageViewResource(R.id.widget_btn_favorite, favIcon)
-    tintIcon(views, R.id.widget_btn_favorite, if (snapshot.isFavorite) secondaryColor else textSecondaryColor)
-
     tintIcon(views, R.id.widget_btn_prev, textPrimaryColor)
     tintIcon(views, R.id.widget_btn_next, textPrimaryColor)
+    tintIcon(views, R.id.widget_btn_rotate_back, primaryColor)
+    tintIcon(views, R.id.widget_btn_rotate_fwd, primaryColor)
 
+    val hasActiveTrack = snapshot.track != null
     views.setOnClickPendingIntent(
-      R.id.widget_artwork,
-      createOpenNowPlayingPendingIntent(context, REQ_OPEN_ARTWORK)
+      R.id.widget_root,
+      createOpenMainPendingIntent(context, REQ_OPEN_ROOT, openNowPlaying = hasActiveTrack)
     )
     views.setOnClickPendingIntent(
       R.id.widget_track_info,
-      createOpenNowPlayingPendingIntent(context, REQ_OPEN_TRACK_INFO)
+      createOpenMainPendingIntent(context, REQ_OPEN_TRACK_INFO, openNowPlaying = hasActiveTrack)
+    )
+    views.setOnClickPendingIntent(
+      R.id.widget_solar_dial_touch,
+      createOpenSolarDialPendingIntent(context, REQ_OPEN_DIAL)
+    )
+    views.setOnClickPendingIntent(
+      R.id.widget_btn_rotate_back,
+      createActionPendingIntent(context, HighFestWidgetProvider.ACTION_ROTATE_SEEK_BACKWARD, REQ_ROTATE_BACK)
+    )
+    views.setOnClickPendingIntent(
+      R.id.widget_btn_rotate_fwd,
+      createActionPendingIntent(context, HighFestWidgetProvider.ACTION_ROTATE_SEEK_FORWARD, REQ_ROTATE_FWD)
     )
     views.setOnClickPendingIntent(
       R.id.widget_btn_play_pause,
@@ -288,18 +322,22 @@ object HighFestWidgetUpdater {
       R.id.widget_btn_prev,
       createActionPendingIntent(context, HighFestWidgetProvider.ACTION_PREV, REQ_PREV)
     )
-    views.setOnClickPendingIntent(
-      R.id.widget_btn_favorite,
-      createActionPendingIntent(context, HighFestWidgetProvider.ACTION_TOGGLE_FAVORITE, REQ_FAVORITE)
-    )
 
     if (isExpanded) {
-      views.setTextViewText(R.id.widget_badge, snapshot.badgeText)
-      views.setTextColor(R.id.widget_badge, primaryColor)
-      views.setTextViewText(R.id.widget_time_current, snapshot.currentTimeText)
-      views.setTextColor(R.id.widget_time_current, textSecondaryColor)
+      views.setTextViewText(R.id.widget_preset_badge, snapshot.badgeText)
+      views.setTextColor(R.id.widget_preset_badge, primaryColor)
+      views.setTextViewText(R.id.widget_time_elapsed, snapshot.currentTimeText)
+      views.setTextColor(R.id.widget_time_elapsed, primaryColor)
       views.setTextViewText(R.id.widget_time_total, snapshot.totalTimeText)
       views.setTextColor(R.id.widget_time_total, textSecondaryColor)
+
+      val favIcon = if (snapshot.isFavorite) {
+        R.drawable.ic_widget_heart_filled
+      } else {
+        R.drawable.ic_widget_heart_outline
+      }
+      views.setImageViewResource(R.id.widget_btn_favorite, favIcon)
+      tintIcon(views, R.id.widget_btn_favorite, if (snapshot.isFavorite) secondaryColor else textSecondaryColor)
 
       tintIcon(
         views,
@@ -319,6 +357,10 @@ object HighFestWidgetUpdater {
         if (snapshot.repeatMode == RepeatModeOption.OFF) textSecondaryColor else primaryColor
       )
 
+      views.setOnClickPendingIntent(
+        R.id.widget_btn_favorite,
+        createActionPendingIntent(context, HighFestWidgetProvider.ACTION_TOGGLE_FAVORITE, REQ_FAVORITE)
+      )
       views.setOnClickPendingIntent(
         R.id.widget_btn_shuffle,
         createActionPendingIntent(context, HighFestWidgetProvider.ACTION_TOGGLE_SHUFFLE, REQ_SHUFFLE)
@@ -340,12 +382,30 @@ object HighFestWidgetUpdater {
     }
   }
 
-  private fun createOpenNowPlayingPendingIntent(context: Context, requestCode: Int): PendingIntent {
+  private fun createOpenMainPendingIntent(
+    context: Context,
+    requestCode: Int,
+    openNowPlaying: Boolean
+  ): PendingIntent {
     val intent = Intent(context, MainActivity::class.java).apply {
-      putExtra(MainActivity.EXTRA_OPEN_NOW_PLAYING, true)
+      if (openNowPlaying) {
+        putExtra(MainActivity.EXTRA_OPEN_NOW_PLAYING, true)
+      }
       flags = Intent.FLAG_ACTIVITY_NEW_TASK or
         Intent.FLAG_ACTIVITY_SINGLE_TOP or
         Intent.FLAG_ACTIVITY_CLEAR_TOP
+    }
+    return PendingIntent.getActivity(
+      context,
+      requestCode,
+      intent,
+      PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+    )
+  }
+
+  private fun createOpenSolarDialPendingIntent(context: Context, requestCode: Int): PendingIntent {
+    val intent = Intent(context, SolarRotaryDialActivity::class.java).apply {
+      flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
     }
     return PendingIntent.getActivity(
       context,

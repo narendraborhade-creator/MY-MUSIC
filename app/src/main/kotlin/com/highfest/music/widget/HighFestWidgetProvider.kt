@@ -52,6 +52,8 @@ class HighFestWidgetProvider : AppWidgetProvider() {
     const val ACTION_PLAY_PAUSE = "com.highfest.music.widget.ACTION_PLAY_PAUSE"
     const val ACTION_NEXT = "com.highfest.music.widget.ACTION_NEXT"
     const val ACTION_PREV = "com.highfest.music.widget.ACTION_PREV"
+    const val ACTION_ROTATE_SEEK_FORWARD = "com.highfest.music.widget.ACTION_ROTATE_SEEK_FORWARD"
+    const val ACTION_ROTATE_SEEK_BACKWARD = "com.highfest.music.widget.ACTION_ROTATE_SEEK_BACKWARD"
     const val ACTION_TOGGLE_FAVORITE = "com.highfest.music.widget.ACTION_TOGGLE_FAVORITE"
     const val ACTION_TOGGLE_SHUFFLE = "com.highfest.music.widget.ACTION_TOGGLE_SHUFFLE"
     const val ACTION_CYCLE_REPEAT = "com.highfest.music.widget.ACTION_CYCLE_REPEAT"
@@ -60,6 +62,8 @@ class HighFestWidgetProvider : AppWidgetProvider() {
       ACTION_PLAY_PAUSE,
       ACTION_NEXT,
       ACTION_PREV,
+      ACTION_ROTATE_SEEK_FORWARD,
+      ACTION_ROTATE_SEEK_BACKWARD,
       ACTION_TOGGLE_FAVORITE,
       ACTION_TOGGLE_SHUFFLE,
       ACTION_CYCLE_REPEAT

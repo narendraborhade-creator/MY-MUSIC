@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="120dp"
+    android:height="120dp"
+    android:viewportWidth="120"
+    android:viewportHeight="120">
+
+    <!-- Outer orbital cyan turbine arc (top-left to top-right) -->
+    <path
+        android:fillColor="@android:color/transparent"
+        android:pathData="M26,26 A48,48 0 0,1 94,26"
+        android:strokeColor="#D900F0FF"
+        android:strokeLineCap="round"
+        android:strokeWidth="2.4" />
+
+    <!-- Outer orbital titanium turbine arc (bottom-right to bottom-left) -->
+    <path
+        android:fillColor="@android:color/transparent"
+        android:pathData="M94,94 A48,48 0 0,1 26,94"
+        android:strokeColor="#B8C8DCE8"
+        android:strokeLineCap="round"
+        android:strokeWidth="2.0" />
+
+    <!-- Secondary solar-copper micro-arc (right quadrant) -->
+    <path
+        android:fillColor="@android:color/transparent"
+        android:pathData="M103,43 A46,46 0 0,1 103,77"
+        android:strokeColor="#CCFF7A3D"
+        android:strokeLineCap="round"
+        android:strokeWidth="2.2" />
+
+    <!-- Secondary cyan micro-arc (left quadrant) -->
+    <path
+        android:fillColor="@android:color/transparent"
+        android:pathData="M17,77 A46,46 0 0,1 17,43"
+        android:strokeColor="#AA00F0FF"
+        android:strokeLineCap="round"
+        android:strokeWidth="2.2" />
+
+    <!-- Inner turbine collar ring ticks (cardinals) -->
+    <path
+        android:fillColor="@android:color/transparent"
+        android:pathData="M60,8 L60,15 M60,105 L60,112 M8,60 L15,60 M105,60 L112,60"
+        android:strokeColor="#CC00F0FF"
+        android:strokeLineCap="round"
+        android:strokeWidth="2.0" />
+
+    <!-- Diagonal titanium blades -->
+    <path
+        android:fillColor="@android:color/transparent"
+        android:pathData="M24,24 L29,29 M96,24 L91,29 M96,96 L91,91 M24,96 L29,91"
+        android:strokeColor="#99D5E0F2"
+        android:strokeLineCap="round"
+        android:strokeWidth="1.6" />
+</vector>

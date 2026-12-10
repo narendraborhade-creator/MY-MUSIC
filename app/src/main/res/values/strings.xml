@@ -1,4 +1,9 @@
 <resources>
     <string name="app_name">High FEST</string>
-    <string name="widget_description">Futuristic High FEST playback widget synced with your Design Studio theme</string>
+    <string name="widget_description">High FEST Solar Rotary cockpit widget with 360° interactive dial and Design Studio theming</string>
+    <string name="widget_open_dial">Solar Rotary Dial</string>
+    <string name="widget_rotate_back">Rotate Back 10s</string>
+    <string name="widget_rotate_forward">Rotate Forward 10s</string>
+    <string name="widget_close_dial">Close Dial</string>
+    <string name="widget_open_full_player">Open Full Player</string>
 </resources>

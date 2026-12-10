@@ -2,4 +2,12 @@
 <resources>
 
     <style name="Theme.HighFEST" parent="android:Theme.Material.Light.NoActionBar" />
+
+    <style name="Theme.HighFEST.FloatingDial" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:backgroundDimEnabled">true</item>
+        <item name="android:backgroundDimAmount">0.62</item>
+        <item name="android:windowNoTitle">true</item>
+    </style>
 </resources>

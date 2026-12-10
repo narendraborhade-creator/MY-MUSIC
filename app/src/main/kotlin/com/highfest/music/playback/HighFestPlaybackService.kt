@@ -31,7 +31,7 @@ import kotlinx.coroutines.withContext
 class HighFestPlaybackService : MediaSessionService() {
 
   companion object {
-    private const val WIDGET_TICK_INTERVAL_MS = 4_000L
+    private const val WIDGET_TICK_INTERVAL_MS = 2_000L
     private val _activeAudioSessionId = MutableStateFlow(0)
     val activeAudioSessionId: StateFlow<Int> = _activeAudioSessionId.asStateFlow()
   }

@@ -37,6 +37,14 @@ data class HighFestWidgetSnapshot(
   private val effectiveDurationMs: Long
     get() = if (durationMs > 0L) durationMs else (track?.durationMs ?: 0L).coerceAtLeast(0L)
 
+  val progressFraction: Float
+    get() {
+      val total = effectiveDurationMs
+      if (total <= 0L) return 0f
+      val clampedPos = positionMs.coerceIn(0L, total)
+      return (clampedPos.toFloat() / total.toFloat()).coerceIn(0f, 1f)
+    }
+
   val progressPercent: Int
     get() {
       val total = effectiveDurationMs
@@ -75,6 +83,9 @@ data class HighFestWidgetSnapshot(
 
   val totalTimeText: String
     get() = formatWidgetDuration(effectiveDurationMs)
+
+  val timeReadoutText: String
+    get() = "$currentTimeText / $totalTimeText"
 
   val badgeText: String
     get() = if (track != null) {

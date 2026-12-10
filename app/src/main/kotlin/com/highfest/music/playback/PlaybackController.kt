@@ -13,6 +13,7 @@ import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
 import com.google.common.util.concurrent.ListenableFuture
 import com.highfest.music.data.Track
+import com.highfest.music.widget.HighFestWidgetUpdater
 import com.highfest.music.widget.LivePlaybackBridge
 import kotlin.math.PI
 import kotlin.math.abs
@@ -296,11 +297,43 @@ class PlaybackController(
   }
 
   fun seekTo(positionMs: Long) {
-    val clamped = positionMs.coerceAtLeast(0L)
-    _playbackState.value = _playbackState.value.copy(positionMs = clamped)
+    val current = _playbackState.value
+    val playerDuration = controller?.duration?.takeIf { it != C.TIME_UNSET && it > 0L } ?: 0L
+    val effectiveDuration = current.durationMs.coerceAtLeast(playerDuration)
+    val clamped = if (effectiveDuration > 0L) {
+      positionMs.coerceIn(0L, effectiveDuration)
+    } else {
+      positionMs.coerceAtLeast(0L)
+    }
+    val updatedState = current.copy(positionMs = clamped)
+    _playbackState.value = updatedState
+    LivePlaybackBridge.updateFromPlayer(
+      currentTrack = updatedState.currentTrack,
+      isPlaying = updatedState.isPlaying,
+      positionMs = clamped,
+      durationMs = effectiveDuration,
+      shuffleEnabled = updatedState.shuffleEnabled,
+      repeatMode = updatedState.repeatMode,
+      queueSize = updatedState.queue.size,
+      hasActiveSession = updatedState.queue.isNotEmpty() || updatedState.currentTrack != null || updatedState.isPlaying
+    )
+    HighFestWidgetUpdater.requestUpdate(context)
     withController { player ->
       player.seekTo(clamped)
     }
+  }
+
+  fun seekByMs(deltaMs: Long) {
+    val current = _playbackState.value
+    val playerDuration = controller?.duration?.takeIf { it != C.TIME_UNSET && it > 0L } ?: 0L
+    val effectiveDuration = current.durationMs.coerceAtLeast(playerDuration)
+    val basePos = controller?.currentPosition?.coerceAtLeast(0L) ?: current.positionMs
+    val targetMs = if (effectiveDuration > 0L) {
+      (basePos + deltaMs).coerceIn(0L, effectiveDuration)
+    } else {
+      0L
+    }
+    seekTo(targetMs)
   }
 
   fun seekByFraction(fraction: Float) {
